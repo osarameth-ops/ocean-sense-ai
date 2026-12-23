@@ -1,0 +1,6 @@
+{
+  "name": "OCEAN SENSE AI",
+  "description": "Cross-platform marine weather, surf forecast, swim safety, fishing-zone environmental estimation, and ocean intelligence platform built for Sri Lanka and global expansion.",
+  "requestFramePermissions": ["geolocation"],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

@@ -1,0 +1,137 @@
+@import "tailwindcss";
+@import "leaflet/dist/leaflet.css";
+
+@theme {
+  --font-display: "Plus Jakarta Sans", "Noto Sans Sinhala", "Noto Sans Tamil", "Noto Sans Arabic", "Noto Sans Devanagari", "Noto Sans JP", "Noto Sans SC", system-ui, sans-serif;
+  --font-sans: "DM Sans", "Noto Sans Sinhala", "Noto Sans Tamil", "Noto Sans Arabic", "Noto Sans Devanagari", "Noto Sans JP", "Noto Sans SC", system-ui, sans-serif;
+  --font-mono: "IBM Plex Mono", ui-monospace, SFMono-Regular, Menlo, monospace;
+
+  --color-abyss: #071527;
+  --color-navy: #0B1F3A;
+  --color-ocean: #0F4C81;
+  --color-ocean-hover: #0B3A63;
+  --color-lagoon: #0E9AA7;
+  --color-lagoon-deep: #0B7883;
+  --color-foam: #E8F4F6;
+  --color-canvas: #F4F7FA;
+  --color-hairline: #DCE4EC;
+  --color-ink: #0F1E30;
+  --color-muted: #526478;
+}
+
+@layer base {
+  html {
+    font-family: var(--font-sans);
+    scroll-behavior: smooth;
+  }
+
+  h1, h2, h3, h4 {
+    font-family: var(--font-display);
+    text-wrap: balance;
+  }
+
+  body {
+    overflow-x: hidden;
+    background-color: #F4F7FA;
+    color: #0F1E30;
+  }
+
+  button, a, select, input {
+    &:focus-visible {
+      outline: 2px solid #0E9AA7;
+      outline-offset: 2px;
+    }
+  }
+}
+
+/* Ensure Leaflet map layers never float over application navigation drawers or modals */
+.leaflet-container {
+  font-family: var(--font-sans);
+  z-index: 1;
+  background-color: #D8E6F0;
+}
+
+.leaflet-pane {
+  z-index: 2;
+}
+
+.leaflet-top,
+.leaflet-bottom {
+  z-index: 5;
+}
+
+.leaflet-popup-content-wrapper {
+  border-radius: 8px;
+  border: 1px solid #DCE4EC;
+  box-shadow: 0 8px 24px -8px rgba(11, 31, 58, 0.2);
+  color: #0F1E30;
+  padding: 0;
+}
+
+.leaflet-popup-content {
+  margin: 12px 14px;
+}
+
+.ocean-zone-popup {
+  max-height: min(60vh, 410px);
+  overflow-y: auto;
+  -webkit-overflow-scrolling: touch;
+  overscroll-behavior: contain;
+}
+
+.leaflet-popup-tip {
+  box-shadow: none;
+  border: 1px solid #DCE4EC;
+}
+
+/* Distinctive readable label for the user's actual GPS location marker */
+.leaflet-tooltip.gps-location-tooltip {
+  background-color: #1D4ED8;
+  color: #FFFFFF;
+  border: 1.5px solid #FFFFFF;
+  border-radius: 6px;
+  padding: 2px 8px;
+  font-family: var(--font-sans);
+  font-size: 11px;
+  font-weight: 600;
+  letter-spacing: 0.01em;
+  box-shadow: 0 3px 10px rgba(29, 78, 216, 0.35);
+  white-space: nowrap;
+}
+
+.leaflet-tooltip.gps-location-tooltip::before {
+  border-top-color: #1D4ED8;
+}
+
+/* Custom crisp scrollbar for dense tables and sidebars */
+::-webkit-scrollbar {
+  width: 6px;
+  height: 6px;
+}
+
+::-webkit-scrollbar-track {
+  background: transparent;
+}
+
+::-webkit-scrollbar-thumb {
+  background: rgba(82, 100, 120, 0.28);
+  border-radius: 999px;
+}
+
+::-webkit-scrollbar-thumb:hover {
+  background: rgba(82, 100, 120, 0.45);
+}
+
+/* Tabular numerals helper for marine telemetry */
+.metric-value {
+  font-family: var(--font-mono);
+  font-variant-numeric: tabular-nums;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+  }
+}
