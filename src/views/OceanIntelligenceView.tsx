@@ -13,7 +13,13 @@ import { BatchMarineItem, DataProviderStatus, UnitSystem } from '../types/marine
 import { TranslationDictionary } from '../i18n/types';
 import { FISHING_ZONES } from '../data/sriLankaCatalog';
 import { downloadFile, formatSpeed, formatTemp, formatWaveHeight } from '../utils/marineMath';
-import { DataLabelText, NoticeCallout, SourceFooterLine } from '../components/DataMeta';
+import {
+  DataLabelText,
+  ErrorState,
+  LoadingSkeletonRows,
+  NoticeCallout,
+  SourceFooterLine,
+} from '../components/DataMeta';
 import { OceanMap, OceanMapMarker } from '../components/OceanMap';
 
 interface OceanIntelligenceViewProps {
@@ -21,6 +27,9 @@ interface OceanIntelligenceViewProps {
   units: UnitSystem;
   batchItems: BatchMarineItem[];
   batchFetchedAt: string | null;
+  batchLoading?: boolean;
+  batchError?: string | null;
+  onRetryBatch?: () => void;
   providers: DataProviderStatus[];
   forecastDays: number;
   onChangeForecastDays: (days: number) => void;
@@ -33,6 +42,9 @@ export function OceanIntelligenceView({
   units,
   batchItems,
   batchFetchedAt,
+  batchLoading = false,
+  batchError = null,
+  onRetryBatch,
   providers,
   forecastDays,
   onChangeForecastDays,
@@ -88,13 +100,25 @@ export function OceanIntelligenceView({
       const b = batchById.get(z.id);
       return {
         name: z.name.split(' ')[0],
-        sst: b?.sstC ?? 0,
-        wave: b?.waveHeightM ?? 0,
-        wind: b?.windSpeedKmh ?? 0,
-        current: b?.currentVelocityKmh ?? 0,
+        sst: b?.sstC ?? null,
+        wave: b?.waveHeightM ?? null,
+        wind: b?.windSpeedKmh ?? null,
+        current: b?.currentVelocityKmh ?? null,
       };
     });
   }, [batchById]);
+
+  const hasChartData = useMemo(
+    () =>
+      chartData.some(
+        (d) =>
+          (layer === 'wave' && d.wave !== null) ||
+          (layer === 'wind' && d.wind !== null) ||
+          (layer === 'current' && d.current !== null) ||
+          ((layer === 'sst' || layer === 'chlorophyll') && d.sst !== null)
+      ),
+    [chartData, layer]
+  );
 
   const handleDownloadCsv = () => {
     const header = 'id,name,lat,lon,sst_c,wave_m,wind_kmh,current_kmh,pressure_hpa,model_time\n';
@@ -216,6 +240,15 @@ export function OceanIntelligenceView({
         />
       )}
 
+      {batchError && onRetryBatch && (
+        <ErrorState
+          title={t.common.errorTitle}
+          message={batchError}
+          retryLabel={t.common.retry}
+          onRetry={onRetryBatch}
+        />
+      )}
+
       <div className="grid grid-cols-1 xl:grid-cols-12 gap-6 items-stretch">
         <div className="xl:col-span-7 flex flex-col gap-3">
           <OceanMap
@@ -242,7 +275,7 @@ export function OceanIntelligenceView({
           <SourceFooterLine
             source="Open-Meteo Marine & Weather API"
             updatedAt={batchFetchedAt}
-            classification={layer === 'chlorophyll' ? 'unavailable' : 'forecast'}
+            classification={layer === 'chlorophyll' || !hasChartData ? 'unavailable' : 'forecast'}
             t={t}
           />
         </div>
@@ -251,30 +284,40 @@ export function OceanIntelligenceView({
           <div>
             <h2 className="text-base font-semibold text-[#0B1F3A]">{t.intelligence.comparisonTitle}</h2>
             <p className="text-xs text-[#526478] mt-1">
-              Regional point snapshot ({activeMetricKey.toUpperCase()}) across 8 Sri Lankan offshore zones.
+              Regional point snapshot ({activeMetricKey.toUpperCase()}) across {FISHING_ZONES.length} Sri Lankan offshore zones.
             </p>
-            <div className="h-[260px] mt-4">
-              <ResponsiveContainer width="100%" height="100%">
-                <BarChart data={chartData} margin={{ top: 8, right: 8, left: -16, bottom: 0 }}>
-                  <CartesianGrid strokeDasharray="3 3" stroke="#E5ECF2" />
-                  <XAxis dataKey="name" tick={{ fontSize: 10, fill: '#526478' }} />
-                  <YAxis tick={{ fontSize: 11, fill: '#526478' }} />
-                  <Tooltip
-                    contentStyle={{
-                      borderRadius: 8,
-                      border: '1px solid #DCE4EC',
-                      fontSize: 12,
-                    }}
-                  />
-                  <Bar
-                    dataKey={activeMetricKey}
-                    name={activeMetricKey.toUpperCase()}
-                    fill="#0F4C81"
-                    radius={[4, 4, 0, 0]}
-                  />
-                </BarChart>
-              </ResponsiveContainer>
-            </div>
+            {batchLoading && !hasChartData ? (
+              <div className="mt-4">
+                <LoadingSkeletonRows rows={4} />
+              </div>
+            ) : !hasChartData ? (
+              <div className="h-[260px] mt-4 flex items-center justify-center rounded-md border border-dashed border-[#DCE4EC] bg-slate-50 px-4 text-center text-xs text-[#526478]">
+                Data unavailable for this layer right now. Missing readings are never plotted as zero.
+              </div>
+            ) : (
+              <div className="h-[260px] mt-4">
+                <ResponsiveContainer width="100%" height="100%">
+                  <BarChart data={chartData} margin={{ top: 8, right: 8, left: -16, bottom: 0 }}>
+                    <CartesianGrid strokeDasharray="3 3" stroke="#E5ECF2" />
+                    <XAxis dataKey="name" tick={{ fontSize: 10, fill: '#526478' }} />
+                    <YAxis tick={{ fontSize: 11, fill: '#526478' }} />
+                    <Tooltip
+                      contentStyle={{
+                        borderRadius: 8,
+                        border: '1px solid #DCE4EC',
+                        fontSize: 12,
+                      }}
+                    />
+                    <Bar
+                      dataKey={activeMetricKey}
+                      name={activeMetricKey.toUpperCase()}
+                      fill="#0F4C81"
+                      radius={[4, 4, 0, 0]}
+                    />
+                  </BarChart>
+                </ResponsiveContainer>
+              </div>
+            )}
           </div>
           <p className="text-[11px] text-[#526478] pt-3 border-t border-[#DCE4EC]">
             {t.intelligence.anomalyNote}

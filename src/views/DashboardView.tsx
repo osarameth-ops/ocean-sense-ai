@@ -149,7 +149,13 @@ export function DashboardView({
     return all;
   }, [batchById, onSelectLocation, selectedLocation.id, units]);
 
-  const current = forecast?.current;
+  const forecastMatchesLocation = Boolean(
+    forecast &&
+      Math.abs(forecast.coordinates.lat - selectedLocation.lat) < 0.02 &&
+      Math.abs(forecast.coordinates.lon - selectedLocation.lon) < 0.02
+  );
+  const activeForecast = forecastMatchesLocation ? forecast : null;
+  const current = activeForecast?.current;
   const surfEval = evaluateSurfSuitability(
     current?.waveHeightM ?? null,
     current?.wavePeriodS ?? null,
@@ -264,12 +270,12 @@ export function DashboardView({
             {selectedLocation.name} — Ocean Conditions
           </h2>
           <DataLabelText
-            classification={forecast ? 'forecast' : forecastError ? 'unavailable' : 'latest'}
+            classification={activeForecast ? 'forecast' : forecastError ? 'unavailable' : 'latest'}
             t={t}
           />
         </div>
 
-        {forecastLoading && !forecast ? (
+        {forecastLoading && !activeForecast ? (
           <div className="bg-white border border-[#DCE4EC] rounded-lg p-5">
             <LoadingSkeletonRows rows={2} />
           </div>
@@ -330,12 +336,12 @@ export function DashboardView({
           </div>
         )}
 
-        {forecast && (
+        {activeForecast && (
           <div className="mt-2.5">
             <SourceFooterLine
               source="Open-Meteo Marine & Weather API"
-              updatedAt={forecast.fetchedAt}
-              modelTime={forecast.current.modelTime}
+              updatedAt={activeForecast.fetchedAt}
+              modelTime={activeForecast.current.modelTime}
               classification="forecast"
               t={t}
             />
@@ -416,11 +422,13 @@ export function DashboardView({
                 {t.dashboard.safetyAlerts}
               </h3>
               <p className="text-sm font-semibold text-[#0F1E30] mt-2">
-                {swimEval.status === 'caution'
-                  ? t.swimSafety.caution
-                  : swimEval.status === 'unavailable'
-                    ? t.swimSafety.infoUnavailable
-                    : t.swimSafety.noWarningFound}
+                {swimEval.status === 'official_warning'
+                  ? t.swimSafety.officialWarning
+                  : swimEval.status === 'caution'
+                    ? t.swimSafety.caution
+                    : swimEval.status === 'unavailable'
+                      ? t.swimSafety.infoUnavailable
+                      : t.swimSafety.noWarningFound}
               </p>
               <p className="text-xs text-[#526478] mt-1 leading-relaxed">
                 {t.dashboard.noOfficialAlert}

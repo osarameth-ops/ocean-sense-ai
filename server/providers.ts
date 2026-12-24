@@ -65,14 +65,18 @@ export function isConfiguredEnvVar(value: string | undefined, minLength = 8): bo
   return true;
 }
 
-export function getDataProviderRegistry(): DataProviderInfo[] {
-  const hasGemini = isConfiguredEnvVar(process.env.GEMINI_API_KEY, 10);
-  const hasCopernicus = isConfiguredEnvVar(process.env.COPERNICUS_MARINE_TOKEN, 8);
-  const hasGfw = isConfiguredEnvVar(process.env.GFW_API_TOKEN, 8);
-  const hasAis = isConfiguredEnvVar(process.env.AISSTREAM_API_KEY, 8);
+export type ServerEnv = Record<string, string | undefined>;
+
+export function getDataProviderRegistry(
+  env: ServerEnv = typeof process !== 'undefined' ? process.env : {}
+): DataProviderInfo[] {
+  const hasGemini = isConfiguredEnvVar(env.GEMINI_API_KEY, 10);
+  const hasCopernicus = isConfiguredEnvVar(env.COPERNICUS_MARINE_TOKEN, 8);
+  const hasGfw = isConfiguredEnvVar(env.GFW_API_TOKEN, 8);
+  const hasAis = isConfiguredEnvVar(env.AISSTREAM_API_KEY, 8);
   const hasFirebase =
-    isConfiguredEnvVar(process.env.VITE_FIREBASE_API_KEY, 10) &&
-    isConfiguredEnvVar(process.env.VITE_FIREBASE_PROJECT_ID, 3);
+    isConfiguredEnvVar(env.VITE_FIREBASE_API_KEY, 10) &&
+    isConfiguredEnvVar(env.VITE_FIREBASE_PROJECT_ID, 3);
 
   return [
     {

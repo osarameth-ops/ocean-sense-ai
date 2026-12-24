@@ -1,0 +1,18 @@
+{
+  "$schema": "./node_modules/wrangler/config-schema.json",
+  "name": "ocean-sense-ai",
+  "main": "worker.ts",
+  "compatibility_date": "2026-08-03",
+  "compatibility_flags": ["nodejs_compat"],
+  "assets": {
+    "directory": "./dist",
+    "not_found_handling": "single-page-application",
+    "run_worker_first": ["/api/*"]
+  }
+  // Never store API keys or secrets in this file.
+  // Configure optional server-side secrets via:
+  //   wrangler secret put GEMINI_API_KEY
+  //   wrangler secret put COPERNICUS_MARINE_TOKEN
+  //   wrangler secret put GFW_API_TOKEN
+  //   wrangler secret put AISSTREAM_API_KEY
+}

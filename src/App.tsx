@@ -419,6 +419,9 @@ export default function App() {
               units={units}
               batchItems={batchItems}
               batchFetchedAt={batchFetchedAt}
+              batchLoading={batchLoading}
+              batchError={batchError}
+              onRetryBatch={() => loadBatchZones()}
               providers={providers}
               forecastDays={forecastDays}
               onChangeForecastDays={setForecastDays}

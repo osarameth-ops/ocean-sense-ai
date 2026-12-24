@@ -38,6 +38,7 @@ export function SwimSafetyView({
   const [query, setQuery] = useState('');
   const [searchResults, setSearchResults] = useState<OceanLocation[]>([]);
   const [searching, setSearching] = useState(false);
+  const [searchError, setSearchError] = useState<string | null>(null);
 
   const loadBeach = (loc: OceanLocation, signal?: AbortSignal) => {
     setLoading(true);
@@ -62,19 +63,29 @@ export function SwimSafetyView({
 
   const handleSearch = async (e: FormEvent) => {
     e.preventDefault();
-    if (query.trim().length < 2) return;
+    const q = query.trim();
+    if (q.length < 2) return;
     setSearching(true);
+    setSearchError(null);
     try {
-      const res = await searchCoastalLocations(query.trim());
+      const res = await searchCoastalLocations(q);
       setSearchResults(res);
-    } catch {
+      if (res.length === 0) setSearchError(t.common.noResults);
+    } catch (err) {
       setSearchResults([]);
+      setSearchError(err instanceof Error ? err.message : 'Search failed.');
     } finally {
       setSearching(false);
     }
   };
 
-  const cur = forecast?.current;
+  const forecastMatchesBeach = Boolean(
+    forecast &&
+      Math.abs(forecast.coordinates.lat - selectedBeach.lat) < 0.02 &&
+      Math.abs(forecast.coordinates.lon - selectedBeach.lon) < 0.02
+  );
+  const activeForecast = forecastMatchesBeach ? forecast : null;
+  const cur = activeForecast?.current;
   const swimEval = evaluateSwimStatus(
     cur?.waveHeightM ?? null,
     cur?.windSpeedKmh ?? null,
@@ -121,6 +132,7 @@ export function SwimSafetyView({
             onToggleSave({
               id: selectedBeach.id,
               name: selectedBeach.name,
+              region: selectedBeach.region,
               lat: selectedBeach.lat,
               lon: selectedBeach.lon,
               category: 'beach',
@@ -169,11 +181,12 @@ export function SwimSafetyView({
           <button
             type="submit"
             disabled={searching}
-            className="px-4 py-2 text-xs font-medium rounded-md bg-[#0F4C81] text-white hover:bg-[#0B3A63] cursor-pointer"
+            className="px-4 py-2 text-xs font-medium rounded-md bg-[#0F4C81] text-white hover:bg-[#0B3A63] disabled:opacity-60 cursor-pointer"
           >
             {searching ? '…' : t.common.searchButton}
           </button>
         </form>
+        {searchError && <p className="text-xs text-rose-700">{searchError}</p>}
 
         {searchResults.length > 0 && (
           <div className="flex flex-wrap gap-2">
@@ -243,7 +256,7 @@ export function SwimSafetyView({
       <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-stretch">
         <section className="lg:col-span-6 bg-white border border-[#DCE4EC] rounded-lg p-5">
           <h3 className="text-base font-semibold text-[#0B1F3A]">Connected Forecast Readings</h3>
-          {loading && !forecast ? (
+          {loading && !activeForecast ? (
             <div className="mt-4">
               <LoadingSkeletonRows rows={4} />
             </div>
@@ -275,12 +288,12 @@ export function SwimSafetyView({
               </div>
             </dl>
           )}
-          {forecast && (
+          {activeForecast && (
             <div className="mt-4 pt-3 border-t border-[#DCE4EC]">
               <SourceFooterLine
                 source="Open-Meteo Marine & Weather API"
-                updatedAt={forecast.fetchedAt}
-                modelTime={forecast.current.modelTime}
+                updatedAt={activeForecast.fetchedAt}
+                modelTime={activeForecast.current.modelTime}
                 classification="forecast"
                 t={t}
               />
@@ -328,17 +341,18 @@ export function SwimSafetyView({
         <h3 className="text-base font-semibold text-[#0B1F3A]">{t.swimSafety.emergencyContacts}</h3>
         <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4 mt-4">
           {EMERGENCY_CONTACTS.map((c) => (
-            <div key={c.id} className="border border-[#DCE4EC] rounded-md p-3.5 bg-slate-50/60">
+            <a
+              key={c.id}
+              href={`tel:${c.number.replace(/[^+\d]/g, '')}`}
+              className="block border border-[#DCE4EC] rounded-md p-3.5 bg-slate-50/60 hover:bg-[#E8F4F6]/60 hover:border-[#0E9AA7] transition-colors focus:outline-none focus-visible:ring-2 focus-visible:ring-[#0F4C81]"
+            >
               <p className="text-xs font-semibold text-[#0B1F3A]">{c.name}</p>
-              <a
-                href={`tel:${c.number.replace(/[^+\d]/g, '')}`}
-                className="mt-1 inline-flex items-center gap-1.5 metric-value text-sm font-semibold text-[#0F4C81] hover:underline"
-              >
-                <Phone className="w-3.5 h-3.5" />
+              <span className="mt-1 inline-flex items-center gap-1.5 metric-value text-sm font-semibold text-[#0F4C81]">
+                <Phone className="w-3.5 h-3.5" aria-hidden="true" />
                 {c.number}
-              </a>
+              </span>
               <p className="text-[11px] text-[#526478] mt-1">{c.note}</p>
-            </div>
+            </a>
           ))}
         </div>
       </section>
@@ -347,6 +361,7 @@ export function SwimSafetyView({
         mode="safety"
         locationName={selectedBeach.name}
         languageName={languageName}
+        disabled={loading || !activeForecast}
         metrics={{
           waveHeightM: cur?.waveHeightM,
           wavePeriodS: cur?.wavePeriodS,

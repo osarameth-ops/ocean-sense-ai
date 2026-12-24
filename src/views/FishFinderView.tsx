@@ -1038,6 +1038,7 @@ export function FishFinderView({
         locationName={selectedZone.name}
         speciesName={selectedSpecies.commonName}
         languageName={languageName}
+        disabled={batchLoading && !activeReading}
         metrics={{
           waveHeightM: activeReading?.waveHeightM,
           wavePeriodS: activeReading?.wavePeriodS,

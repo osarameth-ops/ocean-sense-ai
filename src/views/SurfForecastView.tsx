@@ -87,23 +87,30 @@ export function SurfForecastView({
     }
   };
 
+  const forecastMatchesSpot = Boolean(
+    forecast &&
+      Math.abs(forecast.coordinates.lat - selectedSpot.lat) < 0.02 &&
+      Math.abs(forecast.coordinates.lon - selectedSpot.lon) < 0.02
+  );
+  const activeForecast = forecastMatchesSpot ? forecast : null;
+
   const chartData = useMemo(() => {
-    if (!forecast?.hourly?.time) return [];
+    if (!activeForecast?.hourly?.time) return [];
     const points: Array<{
       time: string;
       waveM: number | null;
       swellM: number | null;
       windKmh: number | null;
     }> = [];
-    for (let i = 0; i < Math.min(48, forecast.hourly.time.length); i += 2) {
-      const raw = forecast.hourly.time[i];
+    for (let i = 0; i < Math.min(48, activeForecast.hourly.time.length); i += 2) {
+      const raw = activeForecast.hourly.time[i];
       const dt = new Date(raw);
       const label = Number.isNaN(dt.getTime())
         ? raw.slice(5, 16)
         : dt.toLocaleString(undefined, { weekday: 'short', hour: '2-digit' });
-      const w = forecast.hourly.waveHeightM[i];
-      const s = forecast.hourly.swellHeightM[i];
-      const wind = forecast.hourly.windSpeedKmh[i];
+      const w = activeForecast.hourly.waveHeightM[i];
+      const s = activeForecast.hourly.swellHeightM[i];
+      const wind = activeForecast.hourly.windSpeedKmh[i];
       points.push({
         time: label,
         waveM: w !== null && w !== undefined ? Number((units === 'nautical' ? w * 3.28084 : w).toFixed(2)) : null,
@@ -112,21 +119,21 @@ export function SurfForecastView({
       });
     }
     return points;
-  }, [forecast, units]);
+  }, [activeForecast, units]);
 
   const dailyTimeline = useMemo(() => {
-    if (!forecast?.hourly?.time) return [];
+    if (!activeForecast?.hourly?.time) return [];
     const grouped = new Map<string, { waves: number[]; periods: number[]; winds: number[]; temps: number[] }>();
-    forecast.hourly.time.forEach((timeStr, idx) => {
+    activeForecast.hourly.time.forEach((timeStr, idx) => {
       const dayKey = timeStr.slice(0, 10);
       if (!grouped.has(dayKey)) {
         grouped.set(dayKey, { waves: [], periods: [], winds: [], temps: [] });
       }
       const bucket = grouped.get(dayKey)!;
-      const wv = forecast.hourly.waveHeightM[idx];
-      const pr = forecast.hourly.wavePeriodS[idx];
-      const wd = forecast.hourly.windSpeedKmh[idx];
-      const tp = forecast.hourly.airTempC[idx];
+      const wv = activeForecast.hourly.waveHeightM[idx];
+      const pr = activeForecast.hourly.wavePeriodS[idx];
+      const wd = activeForecast.hourly.windSpeedKmh[idx];
+      const tp = activeForecast.hourly.airTempC[idx];
       if (wv !== null && wv !== undefined) bucket.waves.push(wv);
       if (pr !== null && pr !== undefined) bucket.periods.push(pr);
       if (wd !== null && wd !== undefined) bucket.winds.push(wd);
@@ -141,9 +148,9 @@ export function SurfForecastView({
       const avgTemp = b.temps.length ? b.temps.reduce((a, c) => a + c, 0) / b.temps.length : null;
       return { date, minWave, maxWave, avgPeriod, maxWind, avgTemp };
     });
-  }, [forecast]);
+  }, [activeForecast]);
 
-  const cur = forecast?.current;
+  const cur = activeForecast?.current;
   const suitability = evaluateSurfSuitability(
     cur?.waveHeightM ?? null,
     cur?.wavePeriodS ?? null,
@@ -166,6 +173,7 @@ export function SurfForecastView({
             onToggleSave({
               id: selectedSpot.id,
               name: selectedSpot.name,
+              region: selectedSpot.region,
               lat: selectedSpot.lat,
               lon: selectedSpot.lon,
               category: 'beach',
@@ -295,7 +303,7 @@ export function SurfForecastView({
           </div>
         </div>
 
-        {loading && !forecast ? (
+        {loading && !activeForecast ? (
           <div className="mt-4">
             <LoadingSkeletonRows rows={3} />
           </div>
@@ -349,12 +357,12 @@ export function SurfForecastView({
             <p className="text-xs text-[#526478] mt-4 pt-3 border-t border-[#DCE4EC]">
               {suitability.detail}
             </p>
-            {forecast && (
+            {activeForecast && (
               <div className="mt-2">
                 <SourceFooterLine
                   source="Open-Meteo Marine & Weather API"
-                  updatedAt={forecast.fetchedAt}
-                  modelTime={forecast.current.modelTime}
+                  updatedAt={activeForecast.fetchedAt}
+                  modelTime={activeForecast.current.modelTime}
                   classification="forecast"
                   t={t}
                 />
